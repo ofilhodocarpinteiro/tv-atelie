@@ -25,6 +25,18 @@
         onStateChange:function(e){if(e.data===0)e.target.playVideo();},
         onError:function(e){aviso('Este vídeo não pode tocar fora do YouTube (erro '+e.data+'). Escolha outro link.');}}});
   };
+  // Comandos que o painel da TV manda: {tvcmd:'alterna'|'pausar'|'tocar'|'proximo'|'anterior'|'inicio'}
+  window.addEventListener('message',function(ev){
+    var d=ev.data, p=window.tocador; if(!d||!d.tvcmd||!p||!p.getPlayerState)return;
+    var c=d.tvcmd, st=p.getPlayerState(), r='';
+    if(c==='alterna')c=(st===1||st===3)?'pausar':'tocar';
+    if(c==='pausar'){p.pauseVideo(); r='pausado';}
+    else if(c==='tocar'){p.playVideo(); r='tocando';}
+    else if(c==='inicio'){p.seekTo(0,true); p.playVideo(); r='do início';}
+    else if(c==='proximo'){if(list){p.nextVideo(); r='próximo';}else{p.seekTo(0,true); p.playVideo(); r='do início (vídeo único)';}}
+    else if(c==='anterior'){if(list){p.previousVideo(); r='anterior';}else{p.seekTo(0,true); p.playVideo(); r='do início (vídeo único)';}}
+    try{ev.source.postMessage({tvok:r},'*');}catch(e){}
+  });
   var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 })();
 </script>
