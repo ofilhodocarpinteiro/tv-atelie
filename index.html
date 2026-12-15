@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tocador</title>
+<style>html,body{margin:0;height:100%;background:#15110E;overflow:hidden}#p{width:100%;height:100%}#m{display:none;position:absolute;top:0;left:0;right:0;bottom:0;align-items:center;justify-content:center;text-align:center;color:#B8924A;font:16px sans-serif;padding:1em}</style>
+</head>
+<body>
+<div id="p"></div><div id="m"></div>
+<script>
+// Tocador de YouTube para o painel da TV. Uso: ?u=<link do YouTube codificado>&vol=60
+(function(){
+  var q=new URLSearchParams(location.search), u=q.get('u')||'', v=q.get('v')||'', list=q.get('list')||'', vol=parseInt(q.get('vol')||'70',10);
+  try{if(u){var x=new URL(u); if(x.hostname.indexOf('youtu.be')>=0)v=x.pathname.split('/')[1]||v; else{v=x.searchParams.get('v')||v; list=x.searchParams.get('list')||list; var m=x.pathname.match(/\/(embed|live|shorts)\/([\w-]+)/); if(m&&m[2]!=='videoseries')v=m[2];}}}catch(e){}
+  var msg=document.getElementById('m');
+  function aviso(t){msg.textContent=t; msg.style.display='flex';}
+  if(!v&&!list){aviso('Nenhum vídeo escolhido'); return;}
+  window.onYouTubeIframeAPIReady=function(){
+    var vars={autoplay:1,controls:0,rel:0,playsinline:1,modestbranding:1,loop:1,origin:location.origin};
+    if(list){vars.listType='playlist'; vars.list=list;} else vars.playlist=v;
+    window.tocador=new YT.Player('p',{width:'100%',height:'100%',videoId:(list&&!v)?undefined:v,playerVars:vars,
+      events:{onReady:function(e){e.target.unMute(); e.target.setVolume(isNaN(vol)?70:vol); e.target.playVideo();},
+        onStateChange:function(e){if(e.data===0)e.target.playVideo();},
+        onError:function(e){aviso('Este vídeo não pode tocar fora do YouTube (erro '+e.data+'). Escolha outro link.');}}});
+  };
+  var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
