@@ -18,16 +18,28 @@
   try{if(u){var x=new URL(u); if(x.hostname.indexOf('youtu.be')>=0)v=x.pathname.split('/')[1]||v; else{v=x.searchParams.get('v')||v; list=x.searchParams.get('list')||list; var m=x.pathname.match(/\/(embed|live|shorts)\/([\w-]+)/); if(m&&m[2]!=='videoseries')v=m[2];}}}catch(e){}
   var msg=document.getElementById('m');
   function aviso(t){msg.textContent=t; msg.style.display='flex';}
-  if(!v&&!list){aviso('Nenhum vídeo escolhido'); return;}
-  window.onYouTubeIframeAPIReady=function(){
+  if(!v&&!list){aviso('Nenhum vídeo escolhido'); conta('erro'); return;}
+  // Avisa o painel: 'ok' quando toca, 'erro' quando não há o que tocar (o painel esconde o quadro)
+  function conta(st){try{window.parent.postMessage({tvvideo:st},'*');}catch(e){}}
+  var mix=false, erros=0, tocou=false, espera=null;
+  function cria(semMix){
     var vars={autoplay:1,controls:0,rel:0,playsinline:1,modestbranding:1,loop:1,origin:location.origin};
-    var mix=false; if(!list&&!repetir){list='RD'+v; mix=true;}
+    if(semMix){list=''; mix=false;} else if(!list&&!repetir){list='RD'+v; mix=true;}
     if(list){vars.listType='playlist'; vars.list=list;} else vars.playlist=v;
+    if(window.tocador&&window.tocador.destroy){try{window.tocador.destroy();}catch(e){} var d=document.createElement('div'); d.id='p'; document.body.insertBefore(d,msg);}
+    tocou=false; clearTimeout(espera);
+    // Mix que não começa em 25 s: volta para o vídeo sozinho
+    if(mix)espera=setTimeout(function(){if(!tocou&&mix)cria(true);},25000);
     window.tocador=new YT.Player('p',{width:'100%',height:'100%',videoId:(list&&!v)?undefined:v,playerVars:vars,
       events:{onReady:function(e){e.target.unMute(); e.target.setVolume(isNaN(vol)?70:vol); e.target.playVideo();},
-        onStateChange:function(e){if(e.data===0)e.target.playVideo();},
-        onError:function(e){if(mix){e.target.nextVideo(); return;} aviso('Este vídeo não pode tocar fora do YouTube (erro '+e.data+'). Escolha outro link.');}}});
-  };
+        onStateChange:function(e){if(e.data===1){tocou=true; erros=0; clearTimeout(espera); conta('ok');} if(e.data===0)e.target.playVideo();},
+        onError:function(e){erros++;
+          if(mix&&tocou&&erros<4){e.target.nextVideo(); return;}   // pula vídeo bloqueado do Mix
+          if(mix&&v){cria(true); return;}                          // Mix não deu: tenta o vídeo sozinho
+          if(list&&erros<4&&tocou){e.target.nextVideo(); return;}  // playlist: pula o bloqueado
+          aviso('Este vídeo não pode tocar aqui (erro '+e.data+').'); conta('erro');}}});
+  }
+  window.onYouTubeIframeAPIReady=function(){cria(false);};
   // Comandos que o painel da TV manda: {tvcmd:'alterna'|'pausar'|'tocar'|'proximo'|'anterior'|'inicio'}
   window.addEventListener('message',function(ev){
     var d=ev.data, p=window.tocador; if(!d||!d.tvcmd||!p||!p.getPlayerState)return;
